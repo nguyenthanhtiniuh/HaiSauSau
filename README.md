@@ -38,7 +38,11 @@ flowchart LR
 ### 5. Phân hệ Kế toán (`src/04_ketoan/`)
 - Đang chuẩn bị tích hợp các module hạch toán tự động và sổ cái.
 
-### 6. Tài liệu & Layouts (`docs/` & `layouts/`)
+### 6. Ngữ cảnh AI & Tài liệu Dự án (`ai_docs/` & `docs/`)
+- **Ngữ cảnh & Đặc tả tính năng AI (`ai_docs/`):**
+  - [MASTER_TODO.md](file:///c:/Users/tinnt.BRAVO/OneDrive/Tài%20liệu/GitHub/HaiSauSau/ai_docs/MASTER_TODO.md): Lộ trình tổng thể, ma trận trạng thái và đặc tả tính năng các phân hệ phục vụ context cho AI Agent.
+  - [TODO.md](file:///c:/Users/tinnt.BRAVO/OneDrive/Tài%20liệu/GitHub/HaiSauSau/ai_docs/TODO.md): Checklist công việc hàng tuần, công việc ưu tiên và theo dõi lỗi (Bug Tracker).
+- **Kế hoạch triển khai (`docs/plan/`):** Kế hoạch triển khai phần mềm cho khách hàng (ví dụ: `NB_Kế hoạch triển khai phần mềm_266_20261118.docx`).
 - **Tài liệu đặc tả CSDL (`docs/schemas/`):** Các bảng cấu trúc Kho (`B30StatsDoc`), Hàng hóa (`B20Item`), Danh mục chứng từ (`B20Dmct`), Quy trình (`Process_Sys`), PO (`B30BizDocPO`).
 - **Hướng dẫn sử dụng (`docs/user-guides/`):** Tài liệu hướng dẫn sử dụng các hàm hệ thống.
 - **Cấu hình Layout BRAVO (`layouts/`):** Lưu định dạng XML cấu hình giao diện BRAVO UI (`editor_layout.xml`, `explo_layout.xml`...).
