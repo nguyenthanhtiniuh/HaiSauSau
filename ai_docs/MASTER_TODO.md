@@ -16,8 +16,8 @@ Tài liệu quản lý tổng thể lộ trình phát triển, kiến trúc tín
 | Phân hệ | Mã module | Trọng số | Tiến độ | Trạng thái | Đầu mối phụ trách |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **Hệ thống & Catalog** | `00_system` | 10% | 90% | 🟡 Hoàn thiện | Dev Core |
-| **Mua hàng** | `01_muahang` | 25% | 75% | 🟡 Đang hoàn thiện | Module Lead |
-| **Quản lý Kho** | `02_kho` | 35% | 80% | 🟡 Đang hoàn thiện | Module Lead |
+| **Mua hàng** | `01_muahang` | 25% | 50% | 🟡 Đang hoàn thiện | Module Lead |
+| **Quản lý Kho** | `02_kho` | 35% | 50% | 🟡 Đang hoàn thiện | Module Lead |
 | **Bán hàng** | `03_banhang` | 20% | 30% | 🟠 Đang phát triển | Dev |
 | **Kế toán** | `04_ketoan` | 10% | 0% | ⚪ Chờ triển khai | Chưa giao |
 
