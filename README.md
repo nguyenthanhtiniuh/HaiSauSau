@@ -11,7 +11,7 @@ Repository bao gồm các module nghiệp vụ liên kết chuỗi cung ứng kh
 ```mermaid
 flowchart LR
     A["src/01_muahang<br/>(Đơn hàng PO / Lệnh nhập RC / TB hàng về)"] --> B["src/02_kho<br/>(Phiếu nhập DO / Yêu cầu trả hàng / Sổ kho)"]
-    C["src/03_banhang<br/>(Đơn bán SO / Phiếu bán hàng / Phiếu xuất bán )"] --> B
+    C["src/03_banhang<br/>(Đơn bán SO / Phiếu xuất bán / Phiếu bán hàng)"] --> B
     B --> D["src/04_ketoan<br/>(Hạch toán & Báo cáo tài chính)"]
 ```
 
@@ -43,81 +43,9 @@ flowchart LR
   - [MASTER_TODO.md](file:///c:/Users/tinnt.BRAVO/OneDrive/Tài%20liệu/GitHub/HaiSauSau/ai_docs/MASTER_TODO.md): Lộ trình tổng thể, ma trận trạng thái và đặc tả tính năng các phân hệ phục vụ context cho AI Agent.
   - [TODO.md](file:///c:/Users/tinnt.BRAVO/OneDrive/Tài%20liệu/GitHub/HaiSauSau/ai_docs/TODO.md): Checklist công việc hàng tuần, công việc ưu tiên và theo dõi lỗi (Bug Tracker).
 - **Kế hoạch triển khai (`docs/plan/`):** Kế hoạch triển khai phần mềm cho khách hàng (ví dụ: `NB_Kế hoạch triển khai phần mềm_266_20261118.docx`).
-- **Tài liệu đặc tả CSDL (`docs/schemas/`):** Danh mục chứng từ (`00_sys_B00dmct.xlsx`), Quy trình duyệt (`01_sys_B20process.xlsx`), Danh mục vật tư (`02_sys_B20item.xlsx`), Mua hàng (`03_muahang.xlsx`), Kho (`04_kho.xlsx`), Tài liệu nghiệp vụ (`05_tailieubiz.xlsx`).
+- **Tài liệu đặc tả CSDL (`docs/schemas/`):** Các bảng cấu trúc Kho (`B30StatsDoc`), Hàng hóa (`B20Item`), Danh mục chứng từ (`B20Dmct`), Quy trình (`Process_Sys`), PO (`B30BizDocPO`).
 - **Hướng dẫn sử dụng (`docs/user-guides/`):** Tài liệu hướng dẫn sử dụng các hàm hệ thống.
 - **Cấu hình Layout BRAVO (`layouts/`):** Lưu định dạng XML cấu hình giao diện BRAVO UI (`editor_layout.xml`, `explo_layout.xml`...).
-
----
-
-## 📑 Quy ước Đầu phiếu Hệ thống (Document & Voucher Header Matrix - `B00dmct`)
-
-Dữ liệu đầu phiếu được cấu hình và quản trị tập trung thông qua bảng danh mục chứng từ **`B00dmct`** (trích xuất từ [docs/schemas/00_sys_B00dmct.xlsx](file:///c:/Users/tinnt.BRAVO/OneDrive/Tài%20liệu/GitHub/HaiSauSau/docs/schemas/00_sys_B00dmct.xlsx)).
-
-### 1. Ý nghĩa các trường cốt lõi:
-- **`ma_ct` (DocCode):** Mã định danh loại chứng từ (PO, RC, DO, SN, SO, BH...), dùng làm khóa phân loại, điều kiện lọc và phân quyền trong SQL.
-- **`ma_nvu` (Mã nghiệp vụ):** Phân loại tính chất luồng nghiệp vụ:
-  - `1`: Chiều Nhập / Mua hàng / Thu tiền vào
-  - `2`: Chiều Xuất / Bán hàng / Chi tiền ra
-  - `3`: Kế hoạch / Dự toán / Bút toán điều chỉnh / Tự động
-- **`name` / `Ten_ct_english`:** Tên tiếng Việt và tiếng Anh chuẩn của chứng từ.
-- **`Tableheader`:** Bảng CSDL lưu trữ thông tin **Đầu phiếu** (Voucher Header).
-- **`Ct0`:** Bảng CSDL lưu trữ thông tin **Chi tiết** các dòng hàng hoặc định khoản hạch toán (Voucher Detail).
-
----
-
-### 2. Bảng Tra cứu Đầu phiếu theo Phân hệ Nghiệp vụ
-
-#### 🛒 A. Phân hệ Mua hàng (Nhóm 31 - Tài liệu Mua hàng)
-| Mã CT (`ma_ct`) | Chiều (`ma_nvu`) | Tên chứng từ (`name`) | Tên tiếng Anh (`Ten_ct_english`) | Bảng đầu phiếu (`Tableheader`) | Bảng chi tiết (`Ct0`) |
-| :--- | :---: | :--- | :--- | :--- | :--- |
-| **`PO`** | 1 | Đơn đặt hàng mua | Purchase order | `b30bizdocpo` | `b30bizdocdetailpo` |
-| **`RC`** | 1 | Lệnh nhập hàng | Receipt command | `b30bizdoc` | `b30bizdocdetail` |
-| **`DO`** | 1 | Thông báo nhập hàng | Goods Arrival Notice | `b30bizdoc` | `b30bizdocdetail` |
-| **`RR`** | 2 | Yêu cầu xuất trả hàng | Request for return of goods | `b30bizdoc` | `b30bizdocdetail` |
-| **`PR`** | 1 | Yêu cầu mua hàng | Purchase request | `b30bizdoc` | `b30bizdocdetail` |
-| **`PRS`** | 1 | Tổng hợp yêu cầu mua hàng | Purchase request summary | `b30bizdoc` | `b30bizdocdetail` |
-| **`QR`** | 1 | Báo giá từ nhà cung cấp | Quotes from suppliers | `b30bizdoc` | `b30bizdocdetail` |
-| **`PQ`** | 1 | Yêu cầu báo giá | Quotation Request | `b30bizdoc` | `b30bizdocdetail` |
-| **`C1`** | 1 | Hợp đồng mua (nguyên tắc) | Purchase contracts (principles) | `b30bizdoc` | `b30bizdocdetail` |
-| **`RPA`** | 1 | Đề nghị duyệt giá | Request price approval | `b30bizdoc` | `b30bizdocdetail` |
-
-#### 📦 B. Phân hệ Quản lý Kho (Nhóm 41 - Quản lý Kho Hàng hóa Vật tư)
-| Mã CT (`ma_ct`) | Chiều (`ma_nvu`) | Tên chứng từ (`name`) | Tên tiếng Anh (`Ten_ct_english`) | Bảng đầu phiếu (`Tableheader`) | Bảng chi tiết (`Ct0`) |
-| :--- | :---: | :--- | :--- | :--- | :--- |
-| **`SN`** | 1 | Phiếu nhập hàng hóa vật tư | Material receipt (Factory) | `b30statsdocitem` | `b30statsdocinventory` |
-| **`SR`** | 2 | Phiếu xuất trả hàng NCC | Supplier Return Slip | `b30statsdocitem` | `b30statsdocinventory` |
-| **`SI`** | 2 | Phiếu xuất hàng hóa vật tư | Material issue (Factory) | `b30statsdocitem` | `b30statsdocinventory` |
-| **`SD`** | 2 | Phiếu điều chuyển hàng hóa vật tư | Material transfer | `b30statsdocitem` | `b30statsdocinventory` |
-| **`SL`** | 2 | Phiếu điều chuyển vị trí hàng hóa | Material transfer location | `b30statsdocitem` | `b30statsdocinventory` |
-| **`RS`** | 1 | Phiếu nhập hàng bán trả lại | Return sales import slip | `b30statsdocitem` | `b30statsdocinventory` |
-
-#### 💼 C. Phân hệ Bán hàng (Nhóm 32 - Tài liệu Bán hàng)
-| Mã CT (`ma_ct`) | Chiều (`ma_nvu`) | Tên chứng từ (`name`) | Tên tiếng Anh (`Ten_ct_english`) | Bảng đầu phiếu (`Tableheader`) | Bảng chi tiết (`Ct0`) |
-| :--- | :---: | :--- | :--- | :--- | :--- |
-| **`SO`** | 2 | Đơn đặt hàng bán | Sales order | `b30bizdocso` | `b30bizdocdetailso` |
-| **`BH`** | 2 | Phiếu bán hàng | Issue Order | `b30bizdoc` | `b30bizdocdetail` |
-| **`DN`** | 2 | Phiếu giao hàng | Delivery notes | `b30bizdoc` | `b30bizdocdetail` |
-| **`IO`** | 2 | Lệnh xuất hàng | Issue Order | `b30bizdoc` | `b30bizdocdetail` |
-| **`SQ`** | 2 | Báo giá, chào hàng | Quotation | `b30bizdoc` | `b30bizdocdetail` |
-| **`C2`** | 2 | Hợp đồng bán (nguyên tắc) | Sales contracts (principles) | `b30bizdoc` | `b30bizdocdetail` |
-| **`GH`** | 2 | Phiếu giữ hàng | Reservation voucher | `b30bizdoc` | `b30bizdocdetail` |
-
-#### 💳 D. Phân hệ Hạch toán Kế toán (Nhóm 11, 12, 13, 21, 22, 23)
-| Mã CT (`ma_ct`) | Chiều (`ma_nvu`) | Tên chứng từ (`name`) | Tên tiếng Anh (`Ten_ct_english`) | Bảng đầu phiếu (`Tableheader`) | Bảng chi tiết (`Ct0`) |
-| :--- | :---: | :--- | :--- | :--- | :--- |
-| **`NM`** | 1 | Phiếu nhập mua | Domestic purchasing note | `b30accdocpurchase` | `b30accdocpurchase1` |
-| **`NK`** | 1 | Phiếu nhập khẩu | Imported purchasing document | `b30accdocpurchase` | `b30accdocpurchase1` |
-| **`PN`** | 1 | Phiếu nhập kho (Hạch toán) | Receipt note | `b30accdocitem` | `b30accdocitem1` |
-| **`PX`** | 2 | Phiếu xuất kho (Hạch toán) | Delivery note | `b30accdocitem` | `b30accdocitem2` |
-| **`XT`** | 2 | Xuất trả lại nhà cung cấp | Return to vendor | `b30accdocpurchase` | `b30accdocpurchase2` |
-| **`HD`** | 2 | Hóa đơn bán hàng | Sales invoice | `b30accdocsales` | `b30accdocsales1` |
-| **`HC`** | 2 | Hóa đơn điều chỉnh | Adjusted invoice | `b30accdocsales` | `b30accdocsales1` |
-| **`XK`** | 2 | Hóa đơn xuất khẩu | Export invoice | `b30accdocsales` | `b30accdocsales1` |
-| **`TL`** | 1 | Hàng bán bị trả lại | Sales return | `b30accdocsales` | `b30accdocsales2` |
-| **`PT` / `PC`** | 1 / 2 | Phiếu thu / Phiếu chi tiền mặt | Cash receipt / payment | `b30accdoc` | `b30accdoccashreceipt` / `...payment` |
-| **`BC` / `BN`** | 1 / 2 | Báo có / Báo nợ ngân hàng | Credit note / Debit note | `b30accdoc` | `b30accdoccashreceipt` / `...payment` |
-| **`PK` / `BT`** | 3 | Phiếu kế toán khác / Bút toán bù trừ | Journal entry / Clearing notes | `b30accdoc` | `b30accdocjournalentry` / `...other` |
-| **`TD`** | 3 | Chứng từ tự động | Automatic entries | `b30accdocautoentry` | `b30accdocautoentry1` |
 
 ---
 
