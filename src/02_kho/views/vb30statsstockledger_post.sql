@@ -14,7 +14,9 @@ CREATE OR REPLACE VIEW dbo.vb30statsstockledger_post AS
     ct.description,
     ct0.factoryid,
     ct0.warehouseid,
+    ct0.locationid,
     ct0.receiptwarehouseid,
+    ct0.receiptlocationid,
     ct0.statsdocid_wo,
     ct.receiptstatsdocid_wo,
     ct0.itemid,
@@ -36,11 +38,17 @@ CREATE OR REPLACE VIEW dbo.vb30statsstockledger_post AS
     ct0.bizdocid_do,
     ct0.bizdocid_po,
     ct0.rowid_po,
-    ct0.bizdocid_rr
+    ct0.bizdocid_rr,
+    ct0.bizdocid_bh,
+    ct0.statsdocid_si,
+    ct.customerid,
+    i.itemtype,
+    ct0.purchaseunitprice,ct0.timediscount,ct0.invoiceunitprice
    FROM b30statsdocinventory ct0
      JOIN b30statsdocitem ct ON ct0.statsdocid::text = ct.statsdocid::text
      JOIN b00docstatus doc ON ct.docstatus = doc.docstatuskey
-  WHERE ct.isactive = true AND doc.postsl = 1
+     JOIN b20item i ON ct0.itemid = i.id
+  WHERE ct.isactive = true AND doc.postsl = 1 AND i.itemtype <> 3
 UNION ALL
  SELECT ct.id,
     ct.branchcode,
@@ -54,7 +62,9 @@ UNION ALL
     ct.description,
     ct0.factoryid,
     COALESCE(ct0.receiptwarehouseid, ct0.warehouseid) AS warehouseid,
+    COALESCE(ct0.receiptlocationid, ct0.locationid) AS locationid,
     NULL::integer AS receiptwarehouseid,
+    NULL::integer AS receiptlocationid,
     COALESCE(ct.receiptstatsdocid_wo, ct0.statsdocid_wo) AS statsdocid_wo,
     NULL::character varying(16) AS receiptstatsdocid_wo,
     ct0.itemid,
@@ -76,8 +86,14 @@ UNION ALL
     ct0.bizdocid_do,
     ct0.bizdocid_po,
     ct0.rowid_po,
-    ct0.bizdocid_rr
+    ct0.bizdocid_rr,
+    ct0.bizdocid_bh,
+    ct0.statsdocid_si,
+    ct.customerid,
+    i.itemtype,
+    ct0.purchaseunitprice,ct0.timediscount,ct0.invoiceunitprice
    FROM b30statsdocinventory ct0
      JOIN b30statsdocitem ct ON ct0.statsdocid::text = ct.statsdocid::text
      JOIN b00docstatus doc ON ct.docstatus = doc.docstatuskey
-  WHERE ct.isactive = true AND doc.postsl = 1 AND ct.docgroup = '2'::bpchar AND (ct0.receiptwarehouseid IS NOT NULL OR COALESCE(ct.receiptstatsdocid_wo, ''::character varying)::text <> ''::text);
+     JOIN b20item i ON ct0.itemid = i.id
+  WHERE ct.isactive = true AND doc.postsl = 1 AND ct.docgroup = '2'::bpchar AND ct0.receiptwarehouseid IS NOT NULL AND i.itemtype <> 3;

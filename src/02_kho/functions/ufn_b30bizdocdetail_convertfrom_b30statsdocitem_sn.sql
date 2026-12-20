@@ -1,8 +1,4 @@
-/*--Hàm convert từ bảng b30statsdocitem sang b30bizdocdetail
---Kế thừa dữ liệu từ Báo cáo Theo dõi Phiếu nhập kho
-*/
-CREATE OR REPLACE FUNCTION dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(p_idlist text,p_currencycode character varying
-    ,p_exchangerate numeric DEFAULT 1,p_branchcode character varying DEFAULT 'A01'::character varying)
+CREATE OR REPLACE FUNCTION dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(p_idlist text,p_branchcode character varying DEFAULT 'A01'::character varying)
 RETURNS SETOF refcursor
 LANGUAGE plpgsql AS $function$
     DECLARE
@@ -28,6 +24,7 @@ LANGUAGE plpgsql AS $function$
         SELECT CAST(- 1 * b0.Id AS INT) AS Id /*Thông tin chi tiết*/
                ,b.statsdocid AS statsdocid_sn
                ,b0.ItemId
+               ,b0.itemserialno
                ,item.Name AS ItemName
                ,b0.Unit
                ,b0.IsPromotionItem
@@ -71,6 +68,13 @@ LANGUAGE plpgsql AS $function$
         LEFT JOIN dbo.B20Item item ON item.Id = b0.ItemId
         WHERE b0.RowId IN (SELECT RowId FROM Tmp_IdList);
 
+        /*Lấy thêm dữ liệu mã part post thẻ kho*/ CALL dbo.usp_sys_append(p_tablesource := 'B30StatsStockLedger'::text,p_tabledestination := 'Tmp_StatsDoc'::text
+              ,p_where_tablesource := ' RowId IN (SELECT RowId FROM Tmp_IdList); '::text
+        -- p_allownullvalue := NULL::int4,
+        -- p_insertintersectcolumn := NULL::int4,
+        -- p_columnlist := NULL::text
+        );
+
         -- Trả kết quả
         OPEN _ref1 FOR
         SELECT *
@@ -78,18 +82,7 @@ LANGUAGE plpgsql AS $function$
         RETURN NEXT _ref1;
     END;
 $function$;
-BEGIN
-    ;
 
-    SELECT *
-    FROM dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(
-        p_idlist := '{"Table":[{"Id":62,"StatsDocId":"A010000127SN","RowId":"A010000187SN","Quantity_Remain":4.00},{"Id":62,"StatsDocId":"A010000127SN","RowId":"A010000189SN","Quantity_Remain":4.00},{"Id":62,"StatsDocId":"A010000127SN","RowId":"A010000191SN","Quantity_Remain":4.00}]}'
-        ,p_currencycode := 'VND'
-        ,p_exchangerate := 1.0
-        ,p_branchcode := 'A01'
-    );
-    FETCH ALL IN ref1;
-
-    COMMIT;
-
-END;
+SELECT *
+FROM dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(p_idlist := '{"Table":[{"Id":201,"StatsDocId":"A010000295SN","RowId":"A010000184SN","Quantity_Remain":1.00},{"Id":193,"StatsDocId":"A010000295SN","RowId":"A010000192SN","Quantity_Remain":1.00},{"Id":195,"StatsDocId":"A010000295SN","RowId":"A010000190SN","Quantity_Remain":1.00}]}'
+     ,p_branchcode := 'A01')
