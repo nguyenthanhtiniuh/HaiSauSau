@@ -1,4 +1,4 @@
-CREATE OR REPLACE PROCEDURE dbo.usp_b30statsdocitem_post(IN p_statsdocid character varying DEFAULT NULL::character varying, IN p_branchcode character varying DEFAULT NULL::character varying, IN p_docdate date DEFAULT NULL::date, IN p_doccode character varying DEFAULT NULL::character varying, IN p_docstatus smallint DEFAULT NULL::smallint, IN p_ispostwhensavenewdoc smallint DEFAULT 0, IN p_statsdocidlistxml text DEFAULT NULL::text, IN p_nuserid integer DEFAULT 0, IN p_langid integer DEFAULT 0, IN p_fiscalyear character varying DEFAULT ''::character varying)
+CREATE OR REPLACE PROCEDURE dbo.usp_b30statsdocitem_post(IN p_statsdocid character varying DEFAULT NULL::character varying, IN p_branchcode character varying DEFAULT NULL::character varying, IN p_docdate date DEFAULT NULL::date, IN p_doccode character varying DEFAULT NULL::character varying, IN p_docstatus smallint DEFAULT NULL::smallint, IN p_ispostwhensavenewdoc smallint DEFAULT 1, IN p_statsdocidlistxml text DEFAULT NULL::text, IN p_nuserid integer DEFAULT 0, IN p_langid integer DEFAULT 0, IN p_fiscalyear character varying DEFAULT ''::character varying)
  LANGUAGE plpgsql
 AS $procedure$
     -- ==============================================
@@ -67,8 +67,16 @@ AS $procedure$
                 INSERT INTO dbo.B30StatsStockLedger(Id,BranchCode,FiscalYear,StatsDocId,RowId,DocCode,DocGroup,DocDate,DocNo
                             ,Description,FactoryId,WarehouseId,locationid,ReceiptWarehouseId,receiptlocationid,StatsDocId_WO
                             ,ReceiptStatsDocId_WO,ItemId,Unit,itemserialno,Quantity,ProductionProcessId,ProductionLineId
-                            ,ShiftId,BizDocId_SO,DeptId,EmployeeId,CustomFieldId1,CustomFieldId2,CustomFieldId3,Quantity9
-                            ,ConvertRate9,BizdocId_DO,rowid_po,bizdocid_po,BizDocId_RR,bizdocid_bh,statsdocid_si,customerid)
+                            ,ShiftId,DeptId,EmployeeId,CustomFieldId1,CustomFieldId2,CustomFieldId3,Quantity9,ConvertRate9
+
+                             /*po*/
+                       ,bizdocid_po
+                       ,rowid_po
+                       ,bizdocid_rc
+                       ,BizdocId_DO
+                       
+                            /*so*/
+                            ,BizDocId_RR,BizDocId_SO,bizdocid_bh,statsdocid_si,customerid)
                 SELECT Ct.Id
                        ,Ct.BranchCode
                        ,Ct.FiscalYear
@@ -93,7 +101,7 @@ AS $procedure$
                        ,Ct.ProductionProcessId
                        ,Ct.ProductionLineId
                        ,Ct.ShiftId
-                       ,Ct.BizDocId_SO
+
                        ,Ct.DeptId
                        ,Ct.EmployeeId
                        ,Ct.CustomFieldId1
@@ -101,10 +109,16 @@ AS $procedure$
                        ,Ct.CustomFieldId3
                        ,Ct.Quantity9
                        ,Ct.ConvertRate9
-                       ,BizdocId_DO
-                       ,rowid_po
+                       
+                       /*po*/
                        ,bizdocid_po
-                       ,BizDocId_RR
+                       ,rowid_po
+                       ,bizdocid_rc
+                       ,BizdocId_DO
+                       ,BizDocId_RR 
+                       
+                       /*so*/
+                       ,Ct.BizDocId_SO
                        ,bizdocid_bh
                        ,statsdocid_si
                        ,customerid
@@ -142,11 +156,17 @@ AS $procedure$
                                ,CustomFieldId2 = ins.CustomFieldId2
                                ,CustomFieldId3 = ins.CustomFieldId3
                                ,Quantity9 = ins.Quantity9
-                               ,ConvertRate9 = ins.ConvertRate9 /**/
-                               ,BizDocId_SO = ins.BizDocId_SO
-                               ,BizdocId_DO = ins.BizdocId_DO
-                               ,bizdocid_po = ins.bizdocid_po
+                               ,ConvertRate9 = ins.ConvertRate9
+                              
+                                /*po*/
                                ,rowid_po = ins.rowid_po
+                               ,bizdocid_po = ins.bizdocid_po
+                               --,bizdocid_rc = ins.bizdocid_rc
+                               ,bizdocid_do = ins.bizdocid_do
+                             
+                               /*so*/
+                               ,BizDocId_SO = ins.BizDocId_SO
+                  
                                ,BizDocId_RR = ins.BizDocId_RR
                                ,bizdocid_bh = ins.bizdocid_bh
                                ,customerid = ins.customerid
@@ -156,13 +176,23 @@ AS $procedure$
                                    ,FactoryId,WarehouseId,locationid,ReceiptWarehouseId,ReceiptlocationId,StatsDocId_WO,ReceiptStatsDocId_WO
                                    ,ItemId,Unit,itemserialno,Quantity,ProductionProcessId,ProductionLineId,ShiftId,BizDocId_SO
                                    ,DeptId,EmployeeId,CustomFieldId1,CustomFieldId2,CustomFieldId3,Quantity9,ConvertRate9
-                                   ,BizdocId_DO,rowid_po,bizdocid_po,BizDocId_RR,bizdocid_bh,statsdocid_si,customerid)
+
+                                   ,rowid_po,bizdocid_po
+                                   --,bizdocid_rc
+                                   ,BizdocId_DO
+
+                                   ,BizDocId_RR,bizdocid_bh,statsdocid_si,customerid)
                             VALUES (ins.Id,ins.BranchCode,ins.FiscalYear,ins.StatsDocId,ins.RowId,ins.DocCode,ins.DocGroup
                                    ,ins.DocDate,ins.DocNo,ins.Description,ins.FactoryId,ins.WarehouseId,ins.locationid,ins.ReceiptWarehouseId
                                    ,ins.ReceiptlocationId,ins.StatsDocId_WO,ins.ReceiptStatsDocId_WO,ins.ItemId,ins.Unit
                                    ,ins.itemserialno,ins.Quantity,ins.ProductionProcessId,ins.ProductionLineId,ins.ShiftId
                                    ,ins.BizDocId_SO,ins.DeptId,ins.EmployeeId,ins.CustomFieldId1,ins.CustomFieldId2,ins.CustomFieldId3
-                                   ,ins.Quantity9,ins.ConvertRate9,BizdocId_DO,rowid_po,bizdocid_po,BizDocId_RR,bizdocid_bh
+                                   ,ins.Quantity9,ins.ConvertRate9
+                                   ,rowid_po,bizdocid_po
+                                   --,bizdocid_rc
+                                   ,BizdocId_DO
+
+                                   ,BizDocId_RR,bizdocid_bh
                                    ,statsdocid_si,customerid);
                         END IF;
 
@@ -172,8 +202,9 @@ AS $procedure$
                     IF p_IsPostWhenSaveNewDoc = 1 AND COALESCE(p_StatsDocId,'') <> '' THEN
                         INSERT INTO dbo.B30StatsStockLedger(Id,BranchCode,StatsDocId,RowId,DocCode,DocGroup,DocDate,docno
                                     ,customerid,Description,WarehouseId,LocationId,ReceiptWarehouseId,ReceiptLocationId,ItemId
-                                    ,Unit,Quantity,Quantity9,ConvertRate9,ItemSerialNo,IsActive,FiscalYear,bizdocid_rc,bizdocid_do
-                                    ,bizdocid_po,rowid_po,bizdocid_so,bizdocid_bh,bizdocid_rr,statsdocid_si)
+                                    ,Unit,Quantity,Quantity9,ConvertRate9,ItemSerialNo,IsActive,FiscalYear
+                                    ,bizdocid_po,rowid_po,bizdocid_do
+                                    ,bizdocid_so,bizdocid_bh,bizdocid_rr,statsdocid_si)
                         SELECT Ct.Id
                                ,Ct.BranchCode
                                ,Ct.StatsDocId
@@ -195,17 +226,20 @@ AS $procedure$
                                ,Ct.ConvertRate9
                                ,Ct.ItemSerialNo
                                ,Ct.IsActive
-                               ,p_fiscalyear
+                               ,p_fiscalyear 
+                               
                                /*po*/
-                               ,bizdocid_rc
-                               ,bizdocid_do
                                ,bizdocid_po
                                ,rowid_po
-                               /*so*/
+                               --,bizdocid_rc
+                               ,bizdocid_do
+                               
+                                /*so*/
                                ,bizdocid_so
                                ,bizdocid_bh
                                ,bizdocid_rr
                                ,statsdocid_si
+
                         FROM dbo.vB30StatsDocInventoryPart_Post Ct
                         WHERE Ct.StatsDocId = p_StatsDocId;
                     ELSE
@@ -213,11 +247,7 @@ AS $procedure$
                               ,Ct.DocCode,Ct.DocGroup,Ct.DocDate,ct.docno,ct.customerid,Ct.Description,Ct.WarehouseId,Ct.LocationId
                               ,Ct.ReceiptWarehouseId,Ct.ReceiptLocationId,Ct.PartItemId AS ItemId,Ct.Unit,Ct.Quantity,Ct.Quantity9
                               ,Ct.ConvertRate9,Ct.ItemSerialNo,Ct.IsActive,bizdocid_rc,bizdocid_do,bizdocid_po,rowid_po,bizdocid_so
-                              ,bizdocid_bh,Ct.bizdocid_rr,statsdocid_si FROM dbo.vB30StatsDocInventoryPart_Post Ct 
-                              INNER JOIN Tmp_Inserted tb ON tb.StatsDocId = Ct.StatsDocId) 
-                              AS ins ON sl_inv.StatsDocId = ins.StatsDocId AND sl_inv.RowId = ins.RowId 
-                              AND sl_inv.BranchCode = ins.BranchCode
-                               WHEN MATCHED THEN
+                              ,bizdocid_bh,Ct.bizdocid_rr,statsdocid_si FROM dbo.vB30StatsDocInventoryPart_Post Ct INNER JOIN Tmp_Inserted tb ON tb.StatsDocId = Ct.StatsDocId) AS ins ON sl_inv.StatsDocId = ins.StatsDocId AND sl_inv.rowid = ins.rowid AND sl_inv.BranchCode = ins.BranchCode WHEN MATCHED THEN
                             UPDATE SET Id = ins.Id
                                        ,DocDate = ins.DocDate
                                        ,docno = ins.docno
@@ -232,26 +262,45 @@ AS $procedure$
                                        ,Quantity9 = ins.Quantity9
                                        ,ConvertRate9 = ins.ConvertRate9
                                        ,ItemSerialNo = ins.ItemSerialNo
-                                       ,FiscalYear = p_fiscalyear /*thong tin po*/
-                                       ,BizdocId_rc = ins.BizdocId_rc
-                                       ,BizdocId_DO = ins.BizdocId_DO
+                                       ,FiscalYear = p_fiscalyear
+                                       
+                                        /*thong tin po*/
                                        ,bizdocid_po = ins.bizdocid_po
-                                       ,rowid_po = ins.rowid_po /*thong tin so*/
+                                       ,rowid_po = ins.rowid_po
+                                       --,BizdocId_rc = ins.BizdocId_rc
+                                       ,BizdocId_DO = ins.BizdocId_DO
+                                       
+                                        /*thong tin so*/
                                        ,BizDocId_SO = ins.BizDocId_SO
                                        ,bizdocid_bh = ins.bizdocid_bh
                                        ,BizDocId_RR = ins.BizDocId_RR
                                        ,customerid = ins.customerid
-                                       ,statsdocid_si = ins.statsdocid_si 
-                                       WHEN NOT MATCHED BY SOURCE AND sl_inv.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted) 
-                                       THEN
+                                       ,statsdocid_si = ins.statsdocid_si WHEN NOT MATCHED BY SOURCE AND sl_inv.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted) THEN
                                 DELETE WHEN NOT MATCHED BY TARGET THEN
                                     INSERT (Id,BranchCode,StatsDocId,RowId,DocCode,DocGroup,DocDate,docno,Description,WarehouseId
                                            ,LocationId,ReceiptWarehouseId,ReceiptLocationId,ItemId,Unit,Quantity,Quantity9
-                                           ,ConvertRate9,ItemSerialNo,FiscalYear,statsdocid_si,customerid)
+                                           ,ConvertRate9,ItemSerialNo,FiscalYear
+                                           
+                                            /*po*/
+                                            ,rowid_po,bizdocid_po
+                                            --,bizdocid_rc
+                                            ,BizdocId_DO
+                                            /*so*/
+                                            ,BizDocId_RR,bizdocid_bh,statsdocid_si,customerid
+                                           )
                                     VALUES (ins.Id,ins.BranchCode,ins.StatsDocId,ins.RowId,ins.DocCode,ins.DocGroup,ins.DocDate
                                            ,ins.docno,ins.Description,ins.WarehouseId,ins.LocationId,ins.ReceiptWarehouseId
                                            ,ins.ReceiptLocationId,ins.ItemId,ins.Unit,ins.Quantity,ins.Quantity9,ins.ConvertRate9
-                                           ,ins.ItemSerialNo,p_fiscalyear,statsdocid_si,customerid);
+                                           ,ins.ItemSerialNo,p_fiscalyear
+
+                                            /*po*/
+                                            ,rowid_po,bizdocid_po
+                                            --,bizdocid_rc
+                                            ,BizdocId_DO
+                                            /*so*/
+                                            ,BizDocId_RR,bizdocid_bh,statsdocid_si,customerid
+                                           
+                                           );
                                 END IF;
 
                                 DROP TABLE
@@ -259,3 +308,17 @@ AS $procedure$
 
                             END;
 $procedure$
+;
+
+
+CALL dbo.usp_B30StatsDocItem_Post(
+p_StatsDocId := 'A010000359SN'::character varying,
+p_BranchCode := 'A01'::character varying,
+p_DocDate := '2026-12-22 00:00:00'::date,
+p_DocCode := 'SN'::character varying,
+p_DocStatus := '4'::smallint,
+p_IsPostWhenSaveNewDoc := '1'::smallint,
+p_nUserId := '15'::integer,
+p_LangId := '0'::integer,
+p_FiscalYear := '2026'
+::character varying)
