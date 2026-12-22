@@ -2,109 +2,172 @@
 -- DROP VIEW IF EXISTS dbo.vb30bizdocdetail_getdata;
 
 CREATE OR REPLACE VIEW dbo.vb30bizdocdetail_getdata AS
-SELECT doc.id
-       ,0::boolean AS isgroup
-       ,'-1'::integer AS parentid
-       ,detail.bizdocid
-       ,detail.rowid
-       ,detail.builtinorder
-       ,doc.branchcode
-       ,dmct.nh_ct AS docgroup
-       ,doc.parentbizdocid
-       ,doc.parentbizdocid1
-       ,doc.doccode
-       ,doc.docno
-       ,doc.docdate
-       ,doc.description
-       ,doc.address
-       ,CASE WHEN COALESCE(detail.description,''::character varying)::text <> ''::text THEN
-    detail.description
-ELSE
-    dmvt.name
-END AS description0
-       ,doc.freighttermscode
-       ,doc.currencycode
-       ,doc.exchangerate
-       ,doc.customerid
-       ,doc.employeeid
-       ,doc.territoryid
-       ,doc.deptid
-       ,doc.paymenttype
-       ,detail.factoryid
-       ,detail.machineid
-       ,detail.warehouseid
-       ,detail.productid
-       ,detail.purchaseemployeeid
-       ,doc.saleschannelid
-       ,doc.paymenttermscode
-       ,doc.fobpointcode
-       ,doc.portofloading
-       ,doc.shipviacode
-       ,''::character varying(16) AS bizdocid_prs
-       ,''::character varying(16) AS bizdocid_pq
-       ,detail.bizdocid_po
-       ,detail.bizdocid_so
-       ,detail.bizdocid_pr
-       ,detail.bizdocid_ar
-       ,detail.rowid_atchpurchase
-       ,detail.stt_hd
-       ,detail.stt_nm
-       ,detail.rowid_sum
-       ,detail.spec
-       ,detail.itemid
-       ,detail.unit
-       ,detail.quantity
-       ,detail.quantity9
-       ,detail.convertrate9
-       ,detail.requiredquantity
-       ,detail.unitcost
-       ,detail.originalunitcost
-       ,detail.amount
-       ,detail.originalamount
-       ,detail.amount3
-       ,detail.originalamount3
-       ,detail.amount9
-       ,detail.originalamount9
-       ,detail.settlementamount
-       ,dmvt.code AS itemcode
-       ,COALESCE(dmvt.name,''::character varying) AS itemname
-       ,COALESCE(dmvt.unit,''::character varying) AS unit_dmvt
-       ,detail.estimatedtimedelivery
-       ,detail.mfgleadtime
-       ,detail.taxcode
-       ,COALESCE(thue.rate,0::numeric) AS taxrate
-       ,COALESCE(thue.type::integer,1) AS taxtype
-       ,COALESCE(thue.priceincludetax::integer,0) AS priceincludetax
-       ,detail.jobid
-       ,detail.remark
-       ,doc.closed
-       ,0::smallint AS finished
-       ,doc.docstatus
-       ,doc.isactive
-       ,status.postgl
-       ,status.postsl
-       ,status.iscancelled
-       ,doc.ordertypeid
-       ,doc.handoverdate
-       ,doc.transtype
-       ,detail.crmtransid
-       ,detail.id AS id_detail
-       ,detail.parentrowid
-       ,detail.createdby
-       ,detail.createdat
-       ,detail.modifiedby
-       ,detail.modifiedat
-       ,detail."timestamp"
-       ,0::numeric(16,5) AS transferedquantity
-       ,0 AS ishold
-       ,COALESCE(detail.estimatedtimedelivery,doc.docdate::timestamp WITHOUT time zone)::date AS docdate0
-       ,detail.rowid_po
-       ,detail.bizdocid_rc
-       ,detail.bizdocid_rr
-       ,detail.statsdocid_sn
-FROM b30bizdocdetail detail
-JOIN b30bizdoc doc ON detail.bizdocid::text = doc.bizdocid::text
-LEFT JOIN b20item dmvt ON detail.itemid = dmvt.id
-LEFT JOIN b00docstatus status ON doc.docstatus = status.docstatuskey
-LEFT JOIN b00dmct dmct ON doc.doccode::text = dmct.ma_ct::text
-LEFT JOIN b20tax thue ON detail.taxcode::text = thue.code::text;
+ SELECT doc.id,
+    -- Không chỉnh Id đầu phiếu => Ảnh hưởng các tính năng drill-down báo cáo
+    0::boolean AS isgroup,
+    '-1'::integer AS parentid,
+    a.bizdocid,
+    a.rowid,
+    a.builtinorder,
+    doc.branchcode,
+    dmct.nh_ct AS docgroup,
+    doc.parentbizdocid,
+    doc.parentbizdocid1,
+    doc.doccode,
+    doc.docno,
+    doc.docdate,
+    doc.description,
+    doc.address,
+        CASE
+            WHEN COALESCE(a.description, ''::character varying)::text <> ''::text THEN a.description
+            ELSE dmvt.name
+        END AS description0,
+    doc.freighttermscode,
+    doc.currencycode,
+    doc.exchangerate,
+    doc.customerid,
+    doc.employeeid,
+    doc.territoryid,
+    doc.deptid,
+    doc.paymenttype,
+    a.factoryid,
+    a.machineid,
+    a.warehouseid,
+    a.productid,
+    a.purchaseemployeeid,
+    doc.saleschannelid,
+    doc.paymenttermscode,
+    doc.fobpointcode,
+    doc.portofloading,
+    doc.shipviacode,
+    ''::character varying(16) AS bizdocid_prs,
+    ''::character varying(16) AS bizdocid_pq,
+    a.bizdocid_pr,
+    a.bizdocid_ar,
+    a.rowid_atchpurchase,
+    a.stt_hd,
+    a.stt_nm,
+    a.rowid_sum,
+    a.spec,
+    a.itemid,
+    a.unit,
+    a.quantity,
+    a.quantity9,
+    a.convertrate9,
+    a.requiredquantity,
+    a.originalunitcost_std,
+    a.discountrate,
+    a.originalunitcost_aftdisc,
+    a.originalunitcost_case,
+    a.originalunitcost_qty,
+    a.originalunitcost_vou,
+    a.originalunitcost,
+    a.unitcost,
+    a.originalunitcost_qt,
+    a.amount,
+    a.originalamount,
+    a.amount3,
+    a.originalamount3,
+    a.amount9,
+    a.originalamount9,
+    a.settlementamount,
+    dmvt.code AS itemcode,
+    dmvt.itemtype,
+    COALESCE(dmvt.name, ''::character varying) AS itemname,
+    COALESCE(dmvt.unit, ''::character varying) AS unit_dmvt,
+    a.estimatedtimedelivery,
+    a.mfgleadtime,
+    a.taxcode,
+    COALESCE(thue.rate, 0::numeric) AS taxrate,
+    COALESCE(thue.type::integer, 1) AS taxtype,
+    COALESCE(thue.priceincludetax::integer, 0) AS priceincludetax,
+    a.jobid,
+    a.remark,
+    doc.closed,
+    0::smallint AS finished,
+    doc.docstatus,
+    doc.isactive,
+    status.postgl,
+    status.postsl,
+    status.iscancelled,
+    doc.ordertypeid,
+    doc.handoverdate,
+    doc.transtype,
+    a.crmtransid,
+    a.id AS id_detail,
+    a.parentrowid,
+    a.createdby,
+    a.createdat,
+    a.modifiedby,
+    a.modifiedat,
+    a."timestamp",
+    0::numeric(16,5) AS transferedquantity,
+    0 AS ishold,
+    COALESCE(a.estimatedtimedelivery, doc.docdate::timestamp without time zone)::date AS docdate0,
+    a.rowid_po,
+    a.rowid_so,
+    a.ispromotionitem,
+    a.quantityactual,
+    a.purchaseunitprice,
+    a.timediscount,
+    a.invoiceunitprice,
+    a.atchdocno,
+    a.atchdocdate,
+    a.atchdocformno,
+    a.closeddate,
+    a.receiptdate_eo,
+    a.discountrate_eo,
+    a.isspeakerbom,
+    a.speakerbomid,
+    a.speakerbomcode,
+        CASE
+            WHEN a.speakerbomtype::text = '1'::text THEN 'Ghi nợ'::character varying
+            WHEN a.speakerbomtype::text = '2'::text THEN 'Trả nợ'::character varying
+            ELSE NULL::character varying
+        END AS speakerbomtype,
+    a.bizdocid_so,
+    so.docno AS docno_so,
+    a.bizdocid_bh,
+    bh.docno AS docno_bh,
+    a.statsdocid_si,
+    si.docno AS docno_si,
+    a.bizdocid_nr,
+    nr.docno AS docno_nr,
+    a.statsdocid_rs,
+    rs.docno AS docno_rs,
+    a.bizdocid_po,
+    po.docno AS docno_po,
+    a.bizdocid_rc,
+    rc.docno AS docno_rc,
+    a.bizdocid_do,
+    d0.docno AS docno_do,
+    d0.vehicleid,
+    bv.code AS vehiclecode,
+    a.statsdocid_sn,
+    sn.docno AS docno_sn,
+    a.bizdocid_rr,
+    rr.docno AS docno_rr,
+    a.itemserialno,
+    a.locationid,
+    ser.status,
+    cl.name AS statusname,
+    a.warrantylocation
+   FROM b30bizdocdetail a
+     JOIN b30bizdoc doc ON a.bizdocid::text = doc.bizdocid::text
+     LEFT JOIN b20item dmvt ON a.itemid = dmvt.id
+     LEFT JOIN b00docstatus status ON doc.docstatus = status.docstatuskey
+     LEFT JOIN b00dmct dmct ON doc.doccode::text = dmct.ma_ct::text
+     LEFT JOIN b20tax thue ON a.taxcode::text = thue.code::text
+     LEFT JOIN b30bizdocso so ON a.bizdocid_so::text = so.bizdocid::text
+     LEFT JOIN b30bizdoc bh ON a.bizdocid_bh::text = bh.bizdocid::text
+     LEFT JOIN b30statsdocitem si ON a.statsdocid_si::text = si.statsdocid::text
+     LEFT JOIN b30bizdoc nr ON a.bizdocid_nr::text = nr.bizdocid::text
+     LEFT JOIN b30statsdocitem rs ON a.statsdocid_rs::text = rs.statsdocid::text
+     LEFT JOIN b30bizdocpo po ON a.bizdocid_po::text = po.bizdocid::text
+     LEFT JOIN b30bizdoc rc ON a.bizdocid_rc::text = rc.bizdocid::text
+     LEFT JOIN b30bizdoc d0 ON a.bizdocid_do::text = d0.bizdocid::text
+     LEFT JOIN b20vehicle bv ON bv.id = d0.vehicleid
+     LEFT JOIN b30statsdocitem sn ON a.statsdocid_sn::text = sn.statsdocid::text
+     LEFT JOIN b30bizdoc rr ON a.bizdocid_rr::text = rr.bizdocid::text
+     LEFT JOIN b20serial ser ON a.itemid = ser.itemid AND a.itemserialno::text = ser.code::text
+     LEFT JOIN b20class cl ON cl.code::text = ser.status::text AND cl.parentcode::text = 'Status'::text;

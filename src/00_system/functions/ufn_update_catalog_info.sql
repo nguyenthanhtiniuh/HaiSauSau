@@ -4,9 +4,10 @@ LANGUAGE plpgsql AS $$
     DECLARE
         v_item JSONB;
         v_source_table REGCLASS;
-        v_target_key TEXT;
-        v_source_key TEXT;
+        v_target_keys JSONB;
+        v_source_keys JSONB;
 
+        v_join_clause TEXT;
         v_set_clause TEXT;
         v_diff_clause TEXT;
         v_sql TEXT;
@@ -27,43 +28,85 @@ LANGUAGE plpgsql AS $$
             -- Lấy thông tin cấu hình
             v_source_table := NULLIF(v_item ->> 'source_table', '')::REGCLASS;
 
-            v_target_key := v_item ->> 'target_key';
-            v_source_key := v_item ->> 'source_key';
+            -- Chuẩn hóa target_key / source_key về JSONB array (hỗ trợ cả string đơn lẻ lẫn array nhiều trường)
+            v_target_keys := CASE
+                WHEN jsonb_typeof(v_item -> 'target_key') = 'string' THEN jsonb_build_array(v_item -> 'target_key')
+                WHEN jsonb_typeof(v_item -> 'target_key') = 'array' THEN v_item -> 'target_key'
+                ELSE NULL
+            END;
 
-            -- Kiểm tra cấu hình
-            IF v_source_table IS NULL OR NULLIF(v_target_key, '') IS NULL OR NULLIF(v_source_key, '') IS NULL OR jsonb_typeof(v_item -> 'column_map') <> 'object' OR v_item -> 'column_map' = '{}'::JSONB THEN
+            v_source_keys := CASE
+                WHEN jsonb_typeof(v_item -> 'source_key') = 'string' THEN jsonb_build_array(v_item -> 'source_key')
+                WHEN jsonb_typeof(v_item -> 'source_key') = 'array' THEN v_item -> 'source_key'
+                ELSE NULL
+            END;
+
+            -- Kiểm tra cấu hình bảng nguồn, cặp khóa join và column_map
+            IF v_source_table IS NULL
+                OR v_target_keys IS NULL
+                OR v_source_keys IS NULL
+                OR jsonb_array_length(v_target_keys) = 0
+                OR jsonb_array_length(v_target_keys) <> jsonb_array_length(v_source_keys)
+                OR EXISTS (
+                    SELECT 1
+                    FROM jsonb_array_elements(v_target_keys || v_source_keys) AS k(val)
+                    WHERE jsonb_typeof(k.val) <> 'string' OR NULLIF(k.val #>> '{}', '') IS NULL
+                )
+                OR jsonb_typeof(v_item -> 'column_map') <> 'object'
+                OR v_item -> 'column_map' = '{}'::JSONB
+                OR EXISTS (
+                    SELECT 1
+                    FROM jsonb_each(v_item -> 'column_map') AS cm(k, v)
+                    WHERE NULLIF(cm.k, '') IS NULL
+                        OR jsonb_typeof(cm.v) <> 'string'
+                        OR NULLIF(cm.v #>> '{}', '') IS NULL
+                ) THEN
                 RAISE EXCEPTION
                 'Invalid source configuration: %',
                     v_item;
             END IF;
 
-            -- Tạo danh sách SET
+            -- Tạo điều kiện JOIN theo thứ tự từng cặp (target_key, source_key)
+            SELECT string_agg(format('t.%I = s.%I', t.val, s.val), ' AND ' ORDER BY t.ord)
+            INTO v_join_clause
+            FROM jsonb_array_elements_text(v_target_keys) WITH ORDINALITY AS t(val, ord)
+            JOIN jsonb_array_elements_text(v_source_keys) WITH ORDINALITY AS s(val, ord)
+                ON t.ord = s.ord;
+
+            -- Tạo danh sách SET và điều kiện lọc dòng có thay đổi
             SELECT string_agg(format('%I = s.%I', key, value), ', ' ORDER BY key),
-                string_agg(format('%I IS DISTINCT FROM s.%I', key, value), ' OR ' ORDER BY key) INTO v_set_clause,
+                string_agg(format('t.%I IS DISTINCT FROM s.%I', key, value), ' OR ' ORDER BY key)
+            INTO v_set_clause,
                 v_diff_clause
             FROM jsonb_each_text(v_item -> 'column_map');
 
-            -- Tạo câu UPDATE
-            v_sql := format('UPDATE %s ' || CHR(13) || 'SET %s ' || CHR(13) || 'FROM %s AS s ' || CHR(13) || 'WHERE %s.%I = s.%I AND (%s)', 
-                p_target_table, v_set_clause, v_source_table, p_target_table, v_target_key, v_source_key,
-                v_diff_clause);
+            -- Tạo câu UPDATE (dùng alias t/s để tránh ambiguous column khi trùng tên cột)
+            v_sql := format(
+                'UPDATE %s AS t ' || CHR(10) ||
+                'SET %s ' || CHR(10) ||
+                'FROM %s AS s ' || CHR(10) ||
+                'WHERE (%s) AND (%s)',
+                p_target_table,
+                v_set_clause,
+                v_source_table,
+                v_join_clause,
+                v_diff_clause
+            );
 
-            -- Thực thi UPDATE
-            --RAISE NOTICE '%',v_sql;
-
-            EXECUTE v_sql;
-
-            IF p_PrintExec = 1 THEN
+            -- In SQL trước khi thực thi nếu bật debug
+            IF p_printexec = 1 THEN
                 RAISE NOTICE '%',
                     v_sql;
             END IF;
 
+            -- Thực thi UPDATE
+            EXECUTE v_sql;
+
             GET DIAGNOSTICS v_row_count = ROW_COUNT;
 
             v_total_count := v_total_count + v_row_count;
-            END LOOP
-            ;
+        END LOOP;
 
-            RETURN v_total_count;
-        END;
+        RETURN v_total_count;
+    END;
 $$;

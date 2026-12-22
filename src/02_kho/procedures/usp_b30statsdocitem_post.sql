@@ -1,8 +1,6 @@
-CREATE OR REPLACE PROCEDURE dbo.usp_b30statsdocitem_post(IN p_statsdocid character varying DEFAULT NULL::character varying
-,IN p_branchcode character varying DEFAULT NULL::character varying,IN p_docdate date DEFAULT NULL::date,IN p_doccode character varying DEFAULT NULL::character varying
-,IN p_docstatus smallint DEFAULT NULL::smallint,IN p_ispostwhensavenewdoc smallint DEFAULT 0,IN p_statsdocidlistxml text DEFAULT NULL::text
-,IN p_nuserid integer DEFAULT 0,IN p_langid integer DEFAULT 0,IN p_fiscalyear character varying DEFAULT ''::character varying)
-LANGUAGE plpgsql AS $procedure$
+CREATE OR REPLACE PROCEDURE dbo.usp_b30statsdocitem_post(IN p_statsdocid character varying DEFAULT NULL::character varying, IN p_branchcode character varying DEFAULT NULL::character varying, IN p_docdate date DEFAULT NULL::date, IN p_doccode character varying DEFAULT NULL::character varying, IN p_docstatus smallint DEFAULT NULL::smallint, IN p_ispostwhensavenewdoc smallint DEFAULT 0, IN p_statsdocidlistxml text DEFAULT NULL::text, IN p_nuserid integer DEFAULT 0, IN p_langid integer DEFAULT 0, IN p_fiscalyear character varying DEFAULT ''::character varying)
+ LANGUAGE plpgsql
+AS $procedure$
     -- ==============================================
     -- Coder: VũLA
     -- Created date: 03/07/2024
@@ -175,7 +173,7 @@ LANGUAGE plpgsql AS $procedure$
                         INSERT INTO dbo.B30StatsStockLedger(Id,BranchCode,StatsDocId,RowId,DocCode,DocGroup,DocDate,docno
                                     ,customerid,Description,WarehouseId,LocationId,ReceiptWarehouseId,ReceiptLocationId,ItemId
                                     ,Unit,Quantity,Quantity9,ConvertRate9,ItemSerialNo,IsActive,FiscalYear,bizdocid_rc,bizdocid_do
-                                    ,bizdocid_po,rowid_po,bizdocid_so,bizdocid_bh,izdocid_rr,statsdocid_si)
+                                    ,bizdocid_po,rowid_po,bizdocid_so,bizdocid_bh,bizdocid_rr,statsdocid_si)
                         SELECT Ct.Id
                                ,Ct.BranchCode
                                ,Ct.StatsDocId
@@ -215,7 +213,11 @@ LANGUAGE plpgsql AS $procedure$
                               ,Ct.DocCode,Ct.DocGroup,Ct.DocDate,ct.docno,ct.customerid,Ct.Description,Ct.WarehouseId,Ct.LocationId
                               ,Ct.ReceiptWarehouseId,Ct.ReceiptLocationId,Ct.PartItemId AS ItemId,Ct.Unit,Ct.Quantity,Ct.Quantity9
                               ,Ct.ConvertRate9,Ct.ItemSerialNo,Ct.IsActive,bizdocid_rc,bizdocid_do,bizdocid_po,rowid_po,bizdocid_so
-                              ,bizdocid_bh,Ct.bizdocid_rr,statsdocid_si FROM dbo.vB30StatsDocInventoryPart_Post Ct INNER JOIN Tmp_Inserted tb ON tb.StatsDocId = Ct.StatsDocId) AS ins ON sl_inv.StatsDocId = ins.StatsDocId AND sl_inv.RowId = ins.RowId AND sl_inv.BranchCode = ins.BranchCode WHEN MATCHED THEN
+                              ,bizdocid_bh,Ct.bizdocid_rr,statsdocid_si FROM dbo.vB30StatsDocInventoryPart_Post Ct 
+                              INNER JOIN Tmp_Inserted tb ON tb.StatsDocId = Ct.StatsDocId) 
+                              AS ins ON sl_inv.StatsDocId = ins.StatsDocId AND sl_inv.RowId = ins.RowId 
+                              AND sl_inv.BranchCode = ins.BranchCode
+                               WHEN MATCHED THEN
                             UPDATE SET Id = ins.Id
                                        ,DocDate = ins.DocDate
                                        ,docno = ins.docno
@@ -239,23 +241,21 @@ LANGUAGE plpgsql AS $procedure$
                                        ,bizdocid_bh = ins.bizdocid_bh
                                        ,BizDocId_RR = ins.BizDocId_RR
                                        ,customerid = ins.customerid
-                                       ,statsdocid_si = ins.statsdocid_si WHEN NOT MATCHED BY SOURCE AND sl_inv.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted) THEN
+                                       ,statsdocid_si = ins.statsdocid_si 
+                                       WHEN NOT MATCHED BY SOURCE AND sl_inv.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted) 
+                                       THEN
                                 DELETE WHEN NOT MATCHED BY TARGET THEN
                                     INSERT (Id,BranchCode,StatsDocId,RowId,DocCode,DocGroup,DocDate,docno,Description,WarehouseId
                                            ,LocationId,ReceiptWarehouseId,ReceiptLocationId,ItemId,Unit,Quantity,Quantity9
-                                           ,ConvertRate9,ItemSerialNo,FiscalYear,statsdocid_si)
+                                           ,ConvertRate9,ItemSerialNo,FiscalYear,statsdocid_si,customerid)
                                     VALUES (ins.Id,ins.BranchCode,ins.StatsDocId,ins.RowId,ins.DocCode,ins.DocGroup,ins.DocDate
                                            ,ins.docno,ins.Description,ins.WarehouseId,ins.LocationId,ins.ReceiptWarehouseId
                                            ,ins.ReceiptLocationId,ins.ItemId,ins.Unit,ins.Quantity,ins.Quantity9,ins.ConvertRate9
-                                           ,ins.ItemSerialNo,p_fiscalyear,statsdocid_si);
+                                           ,ins.ItemSerialNo,p_fiscalyear,statsdocid_si,customerid);
                                 END IF;
 
                                 DROP TABLE
                                 IF EXISTS Tmp_Inserted;
 
                             END;
-$procedure$;
-
-CALL dbo.usp_B30StatsDocItem_Post(p_StatsDocId := 'A010000295SN'::character varying,p_BranchCode := 'A01'::character varying
-         ,p_DocDate := '2026-12-18 00:00:00'::date,p_DocCode := 'SN'::character varying,p_DocStatus := '4'::smallint,p_IsPostWhenSaveNewDoc := '0'::smallint
-         ,p_nUserId := '1011'::integer,p_LangId := '0'::integer,p_FiscalYear := '2026'::character varying)
+$procedure$
