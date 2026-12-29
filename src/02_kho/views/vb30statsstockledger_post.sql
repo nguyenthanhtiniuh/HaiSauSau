@@ -48,7 +48,7 @@ CREATE OR REPLACE VIEW dbo.vb30statsstockledger_post AS
      JOIN b30statsdocitem ct ON ct0.statsdocid::text = ct.statsdocid::text
      JOIN b00docstatus doc ON ct.docstatus = doc.docstatuskey
      JOIN b20item i ON ct0.itemid = i.id
-  WHERE ct.isactive = true AND doc.postsl = 1 AND i.itemtype <> 3
+  WHERE ct.isactive = true AND ct0.isactive = true AND doc.postsl = 1 AND i.itemtype <> 3
 UNION ALL
  SELECT ct.id,
     ct.branchcode,
@@ -96,4 +96,4 @@ UNION ALL
      JOIN b30statsdocitem ct ON ct0.statsdocid::text = ct.statsdocid::text
      JOIN b00docstatus doc ON ct.docstatus = doc.docstatuskey
      JOIN b20item i ON ct0.itemid = i.id
-  WHERE ct.isactive = true AND doc.postsl = 1 AND ct.docgroup = '2'::bpchar AND ct0.receiptwarehouseid IS NOT NULL AND i.itemtype <> 3;
+  WHERE ct.isactive = true AND ct0.isactive = true AND doc.postsl = 1 AND ct.docgroup = '2'::bpchar AND ct0.receiptwarehouseid IS NOT NULL AND i.itemtype <> 3;

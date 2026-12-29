@@ -1,6 +1,5 @@
 -- Uncomment the DROP to remove columns or change their names, order or types. DROP removes the GRANTs on the view.
-DROP VIEW
-IF EXISTS dbo.vb30statsdocinventorypart_post;
+-- DROP VIEW IF EXISTS dbo.vb30statsdocinventorypart_post;
 /*
 bizdocid_rc varchar(16),
 bizdocid_do varchar(16),
@@ -54,6 +53,10 @@ SELECT t.id
        ,detail.BizDocId_RR
 FROM b30statsdocinventorypart t
 INNER JOIN B30StatsDocItem bd ON bd.statsdocid = t.statsdocid
+INNER JOIN dbo.b00docstatus doc ON bd.docstatus = doc.docstatuskey
 LEFT OUTER
 JOIN LATERAL (SELECT bizdocid_rc,detail.bizdocid_do,bizdocid_po,rowid_po,purchaseunitprice,timediscount,invoiceunitprice,detail.customerid
-     ,detail.statsdocid_si,BizDocId_SO,BizDocId_RR,bizdocid_bh FROM dbo.vB30StatsStockLedger_Post detail WHERE detail.id = t.parentid ORDER BY detail.id LIMIT 1) detail ON TRUE;
+     ,detail.statsdocid_si,BizDocId_SO,BizDocId_RR,bizdocid_bh FROM dbo.vB30StatsStockLedger_Post detail WHERE detail.id = t.parentid ORDER BY detail.id LIMIT 1) detail ON TRUE
+WHERE bd.isactive = TRUE
+  AND t.isactive = TRUE
+  AND doc.postsl = 1;
