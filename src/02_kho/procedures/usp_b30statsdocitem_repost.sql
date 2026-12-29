@@ -152,7 +152,7 @@ LANGUAGE plpgsql AS $procedure$
     END;
 $procedure$;
 
-CALL usp_b30statsdocitem_repost(p_startdate := '2026-01-01',p_enddate := '2026-12-31',p_fiscalyear := '2026',p_langid := 1
+CALL usp_b30statsdocitem_repost(p_startdate := '2026-12-01',p_enddate := '2026-12-31',p_fiscalyear := '2026',p_langid := 1
          ,p_nuserid := 1,p_branchcode := 'A01');
 
 -- SELECT FirstDayOfYear
