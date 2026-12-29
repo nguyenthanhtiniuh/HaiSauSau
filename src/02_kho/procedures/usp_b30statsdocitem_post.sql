@@ -1,4 +1,9 @@
-CREATE OR REPLACE PROCEDURE dbo.usp_b30statsdocitem_post(IN p_statsdocid character varying DEFAULT NULL::character varying, IN p_branchcode character varying DEFAULT NULL::character varying, IN p_docdate date DEFAULT NULL::date, IN p_doccode character varying DEFAULT NULL::character varying, IN p_docstatus smallint DEFAULT NULL::smallint, IN p_ispostwhensavenewdoc smallint DEFAULT 1, IN p_statsdocidlistxml text DEFAULT NULL::text, IN p_nuserid integer DEFAULT 0, IN p_langid integer DEFAULT 0, IN p_fiscalyear character varying DEFAULT ''::character varying)
+CREATE OR REPLACE PROCEDURE dbo.usp_b30statsdocitem_post(IN p_statsdocid character varying DEFAULT NULL::character varying,
+IN p_branchcode character varying DEFAULT NULL::character varying,
+IN p_docdate date DEFAULT NULL::date,
+IN p_doccode character varying DEFAULT NULL::character varying,
+IN p_docstatus smallint DEFAULT NULL::smallint, 
+IN p_ispostwhensavenewdoc smallint DEFAULT 1, IN p_statsdocidlistxml text DEFAULT NULL::text, IN p_nuserid integer DEFAULT 0, IN p_langid integer DEFAULT 0, IN p_fiscalyear character varying DEFAULT ''::character varying)
  LANGUAGE plpgsql
 AS $procedure$
     -- ==============================================
@@ -10,6 +15,8 @@ AS $procedure$
         _ErrMsg TEXT;
         _FromValidDate DATE;
         _ToValidDate DATE;
+        _Value TEXT;
+        _CommandKeyRefresh VARCHAR(512);
     BEGIN
         p_nUserId := dbo.ufn_sys_getvaluefromappname('UserId',p_nUserId::VARCHAR);
 
@@ -56,27 +63,23 @@ AS $procedure$
             VALUES (p_StatsDocId,p_DocStatus);
         END IF;
 
-        IF NOT EXISTS (SELECT 1 FROM Tmp_Inserted ins INNER JOIN dbo.B00DocStatus d ON ins.DocStatus = d.DocStatusKey AND d.PostSL = 1) THEN
+        IF NOT EXISTS (SELECT 1 FROM Tmp_Inserted ins 
+            INNER JOIN dbo.B00DocStatus d ON ins.DocStatus = d.DocStatusKey AND d.PostSL = 1) THEN
             DELETE FROM dbo.B30StatsStockLedger
             WHERE StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted);
 
             DELETE FROM dbo.B30StatsStockLedgerPhys
             WHERE StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted);
+
+
         ELSE
             IF p_IsPostWhenSaveNewDoc = 1 AND COALESCE(p_StatsDocId,'') <> '' THEN
                 INSERT INTO dbo.B30StatsStockLedger(Id,BranchCode,FiscalYear,StatsDocId,RowId,DocCode,DocGroup,DocDate,DocNo
                             ,Description,FactoryId,WarehouseId,locationid,ReceiptWarehouseId,receiptlocationid,StatsDocId_WO
                             ,ReceiptStatsDocId_WO,ItemId,Unit,itemserialno,Quantity,ProductionProcessId,ProductionLineId
                             ,ShiftId,DeptId,EmployeeId,CustomFieldId1,CustomFieldId2,CustomFieldId3,Quantity9,ConvertRate9
-
-                             /*po*/
-                       ,bizdocid_po
-                       ,rowid_po
-                       ,bizdocid_rc
-                       ,BizdocId_DO
-                       
-                            /*so*/
-                            ,BizDocId_RR,BizDocId_SO,bizdocid_bh,statsdocid_si,customerid)
+                             /*po*/,bizdocid_po,rowid_po,bizdocid_rc,BizdocId_DO                       
+                            /*so*/,BizDocId_RR,BizDocId_SO,bizdocid_bh,statsdocid_si,customerid)
                 SELECT Ct.Id
                        ,Ct.BranchCode
                        ,Ct.FiscalYear
@@ -101,22 +104,19 @@ AS $procedure$
                        ,Ct.ProductionProcessId
                        ,Ct.ProductionLineId
                        ,Ct.ShiftId
-
                        ,Ct.DeptId
                        ,Ct.EmployeeId
                        ,Ct.CustomFieldId1
                        ,Ct.CustomFieldId2
                        ,Ct.CustomFieldId3
                        ,Ct.Quantity9
-                       ,Ct.ConvertRate9
-                       
+                       ,Ct.ConvertRate9                       
                        /*po*/
                        ,bizdocid_po
                        ,rowid_po
                        ,bizdocid_rc
                        ,BizdocId_DO
-                       ,BizDocId_RR 
-                       
+                       ,BizDocId_RR                        
                        /*so*/
                        ,Ct.BizDocId_SO
                        ,bizdocid_bh
@@ -156,31 +156,25 @@ AS $procedure$
                                ,CustomFieldId2 = ins.CustomFieldId2
                                ,CustomFieldId3 = ins.CustomFieldId3
                                ,Quantity9 = ins.Quantity9
-                               ,ConvertRate9 = ins.ConvertRate9
-                              
+                               ,ConvertRate9 = ins.ConvertRate9                              
                                 /*po*/
                                ,rowid_po = ins.rowid_po
                                ,bizdocid_po = ins.bizdocid_po
                                --,bizdocid_rc = ins.bizdocid_rc
-                               ,bizdocid_do = ins.bizdocid_do
-                             
+                               ,bizdocid_do = ins.bizdocid_do                             
                                /*so*/
-                               ,BizDocId_SO = ins.BizDocId_SO
-                  
+                               ,BizDocId_SO = ins.BizDocId_SO                  
                                ,BizDocId_RR = ins.BizDocId_RR
                                ,bizdocid_bh = ins.bizdocid_bh
                                ,customerid = ins.customerid
-                               ,statsdocid_si = ins.statsdocid_si WHEN NOT MATCHED BY SOURCE AND sl.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted) THEN
+                               ,statsdocid_si = ins.statsdocid_si
+                                WHEN NOT MATCHED BY SOURCE AND sl.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted) THEN
                         DELETE WHEN NOT MATCHED BY TARGET THEN
                             INSERT (Id,BranchCode,FiscalYear,StatsDocId,RowId,DocCode,DocGroup,DocDate,DocNo,Description
                                    ,FactoryId,WarehouseId,locationid,ReceiptWarehouseId,ReceiptlocationId,StatsDocId_WO,ReceiptStatsDocId_WO
                                    ,ItemId,Unit,itemserialno,Quantity,ProductionProcessId,ProductionLineId,ShiftId,BizDocId_SO
                                    ,DeptId,EmployeeId,CustomFieldId1,CustomFieldId2,CustomFieldId3,Quantity9,ConvertRate9
-
-                                   ,rowid_po,bizdocid_po
-                                   --,bizdocid_rc
-                                   ,BizdocId_DO
-
+                                   ,rowid_po,bizdocid_po,BizdocId_DO
                                    ,BizDocId_RR,bizdocid_bh,statsdocid_si,customerid)
                             VALUES (ins.Id,ins.BranchCode,ins.FiscalYear,ins.StatsDocId,ins.RowId,ins.DocCode,ins.DocGroup
                                    ,ins.DocDate,ins.DocNo,ins.Description,ins.FactoryId,ins.WarehouseId,ins.locationid,ins.ReceiptWarehouseId
@@ -188,10 +182,7 @@ AS $procedure$
                                    ,ins.itemserialno,ins.Quantity,ins.ProductionProcessId,ins.ProductionLineId,ins.ShiftId
                                    ,ins.BizDocId_SO,ins.DeptId,ins.EmployeeId,ins.CustomFieldId1,ins.CustomFieldId2,ins.CustomFieldId3
                                    ,ins.Quantity9,ins.ConvertRate9
-                                   ,rowid_po,bizdocid_po
-                                   --,bizdocid_rc
-                                   ,BizdocId_DO
-
+                                   ,rowid_po,bizdocid_po,BizdocId_DO
                                    ,BizDocId_RR,bizdocid_bh
                                    ,statsdocid_si,customerid);
                         END IF;
@@ -226,14 +217,11 @@ AS $procedure$
                                ,Ct.ConvertRate9
                                ,Ct.ItemSerialNo
                                ,Ct.IsActive
-                               ,p_fiscalyear 
-                               
+                               ,p_fiscalyear                                
                                /*po*/
                                ,bizdocid_po
-                               ,rowid_po
-                               --,bizdocid_rc
-                               ,bizdocid_do
-                               
+                               ,rowid_po                               
+                               ,bizdocid_do                               
                                 /*so*/
                                ,bizdocid_so
                                ,bizdocid_bh
@@ -303,22 +291,71 @@ AS $procedure$
                                            );
                                 END IF;
 
-                                DROP TABLE
-                                IF EXISTS Tmp_Inserted;
+        -- -- ============================================
+        -- -- Xử lý thông báo sau khi lưu phiếu
+        -- -- ============================================
+        -- SELECT STRING_AGG(DISTINCT NULLIF(k.CommandKey, ''), ',')
+        --       ,STRING_AGG(DISTINCT ct.Id::TEXT, ',')
+        -- INTO _CommandKeyRefresh, _Value
+        -- FROM dbo.B30StatsDocItem ct
+        --      LEFT JOIN dbo.B00DmCt dmct ON dmct.Ma_Ct = ct.DocCode
+        --      CROSS JOIN LATERAL (VALUES (dmct.ExplorerCommandKey)
+        --                                ,(dmct.EditorCommandKey)) AS k(CommandKey)
+        -- WHERE ct.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted);
 
-                            END;
-$procedure$
-;
+        -- IF _CommandKeyRefresh IS NOT NULL THEN
+        --     CALL dbo.usp_B00NotificationQueue_InsertRefreshData(
+        --         p_TargetTable := 'B30StatsDocItem',
+        --         p_Value       := _Value,
+        --         p_CommandKey  := _CommandKeyRefresh,
+        --         p_nUserId     := p_nUserId
+        --     );
+        -- END IF;
+
+        -- Gửi popup cho người tạo đơn hàng bán (SO), chỉ khi tạo phiếu mới
+        IF p_IsPostWhenSaveNewDoc = 1 AND COALESCE(p_StatsDocId,'') <> '' THEN
+            INSERT INTO dbo.B00NotificationQueue(UserId, NotificationGroupCode, Title, Body, Data
+                                                ,Platform, ActionType, NotificationColorType, TagType
+                                                ,EffectiveDate, CreatedBy, SourceTableName, SourceId, SourceKey)
+            SELECT so.CreatedBy
+                  ,'Approval'
+                  ,'[' || COALESCE(dmct.Ten_Ct, x.DocCode) || '] ' || COALESCE(x.DocNo, '') || ' đã được lưu'
+                  ,'Chứng từ đã được lưu và post thẻ kho.'
+                  ,jsonb_build_object('openCommandKey'
+                        ,COALESCE(dmct.EditorCommandKey, '') || ' PrimaryKeyValue=' || x.Id || ';')::TEXT
+                  ,7, 1, 1, 1
+                  ,NOW()
+                  ,p_nUserId
+                  ,'B30StatsDocItem'
+                  ,x.Id
+                  ,x.StatsDocId
+            FROM dbo.B30StatsDocItem x
+                 LEFT JOIN dbo.B00DmCt dmct ON dmct.Ma_Ct = x.DocCode
+                 CROSS JOIN LATERAL (SELECT DISTINCT so0.CreatedBy
+                                     FROM dbo.B30StatsDocInventory inv
+                                          INNER JOIN dbo.B30BizDocSO so0 ON so0.BizDocId = inv.BizDocId_SO
+                                     WHERE inv.StatsDocId = x.StatsDocId
+                                           AND inv.BizDocId_SO <> ''
+                                           AND so0.CreatedBy > 0
+                                    ) so
+            WHERE x.StatsDocId IN (SELECT StatsDocId FROM Tmp_Inserted);
+        END IF;
+
+        DROP TABLE
+        IF EXISTS Tmp_Inserted;
+
+                END;
+$procedure$;
 
 
 CALL dbo.usp_B30StatsDocItem_Post(
-p_StatsDocId := 'A010000359SN'::character varying,
+p_StatsDocId := 'A010000355RS'::character varying,
 p_BranchCode := 'A01'::character varying,
 p_DocDate := '2026-12-22 00:00:00'::date,
-p_DocCode := 'SN'::character varying,
+p_DocCode := 'RS'::character varying,
 p_DocStatus := '4'::smallint,
 p_IsPostWhenSaveNewDoc := '1'::smallint,
-p_nUserId := '15'::integer,
+p_nUserId := '1011'::integer,
 p_LangId := '0'::integer,
 p_FiscalYear := '2026'
 ::character varying)
