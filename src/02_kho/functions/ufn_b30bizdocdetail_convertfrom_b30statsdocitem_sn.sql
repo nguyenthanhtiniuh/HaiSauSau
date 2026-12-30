@@ -1,6 +1,5 @@
-CREATE OR REPLACE FUNCTION dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(p_docdate1 date DEFAULT '2021-01-01'::date
-,p_docdate2 date DEFAULT '2022-12-31'::date,p_idlist text DEFAULT ''::text,p_branchcode character varying DEFAULT 'A01'::character varying
-,p_nuserid integer DEFAULT 0,p_langid integer DEFAULT 0)
+CREATE OR REPLACE FUNCTION dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(id integer DEFAULT '-1'::integer,p_docdate date DEFAULT '2022-12-31'::date
+,p_branchcode character varying DEFAULT 'A01'::character varying,p_nuserid integer DEFAULT 0,p_langid integer DEFAULT 0,p_idlist text DEFAULT ''::text)
 RETURNS SETOF refcursor
 LANGUAGE plpgsql AS $function$
     DECLARE
@@ -8,6 +7,7 @@ LANGUAGE plpgsql AS $function$
         _ref1 refcursor := 'ref1';
         _ref2 refcursor := 'ref2';
         _ref3 refcursor := 'ref3';
+        /*ref test*/ _ref100 refcursor := 'ref100';
         _record record;
         _codetype VARCHAR(24) := '';
         _nametype VARCHAR(256) := '';
@@ -22,7 +22,7 @@ LANGUAGE plpgsql AS $function$
         SELECT a.*
         FROM (SELECT * FROM jsonb_each(dbo.ufn_sys_json_lowerkey(p_IdList::jsonb)) LIMIT 1) AS j
              ,LATERAL jsonb_to_recordset(CASE WHEN jsonb_typeof(j.value) = 'array' THEN j.value ELSE NULL END) AS a(Id INT
-             ,statsdocid varchar(16),itemid int,RowId varchar(16),Quantity_Remain numeric(18,2),itemserialno varchar(16));
+             ,statsdocid varchar(16),itemid int,RowId varchar(16),Quantity_Remain numeric(18,2),itemserialno varchar(48));
 
         -- -- Khởi tạo bảng tạm chính
         --1 Lấy dữ liệu chi tiết từ bảng b30statsdocitem_sn
@@ -38,7 +38,6 @@ LANGUAGE plpgsql AS $function$
                ,_nametype AS itemcode
                ,item.itemtype
                ,b0.Unit
-               ,b0.IsPromotionItem
                ,COALESCE(tm.Quantity_Remain,0) AS Quantity9
                ,b0.ConvertRate9
                ,COALESCE(tm.Quantity_Remain,0) * COALESCE(b0.ConvertRate9,1) AS Quantity /*Thông tin đầu phiếu*/
@@ -49,6 +48,7 @@ LANGUAGE plpgsql AS $function$
                ,b.employeeid
                ,_codetype AS employeecode
                ,_nametype AS EmployeeName /*Thông tin chi tiết PO*/
+               ,b0.IsPromotionItem
                ,b0.PurchaseUnitPrice
                ,b0.TimeDiscount
                ,b0.InvoiceUnitPrice
@@ -62,17 +62,14 @@ LANGUAGE plpgsql AS $function$
                ,Tax.Rate AS TaxRate
                ,b0.OriginalAmount3
                ,b0.Amount3
-
                ,b0.AtchDocDate
                ,b0.AtchDocNo
                ,b0.AtchDocFormNo
                ,b0.ReceiptDate_EO
                ,b0.DiscountRate_EO
-
                ,b0.SpeakerBOMType
-               ,b0.SpeakerBOMCode
-               
-                /*po*/
+               ,_nametype AS SpeakerBOMTypeName
+               ,b0.SpeakerBOMCode /*po*/
                ,b0.BizDocId_PO
                ,b0.RowId_PO /*Lệnh nhập hàng*/
                ,b0.BizDocId_RC
@@ -98,12 +95,7 @@ LANGUAGE plpgsql AS $function$
         _Key1 := 'EXISTS (SELECT 1 FROM Tmp_IdList WHERE Tmp_IdList.itemserialno = sc.itemserialno AND Tmp_IdList.statsdocid = sc.statsdocid)';
         CALL usp_sys_append(p_tablesource := 'vb30statsdocinventorypart',p_tabledestination := 'Tmp_InventoryPart',p_where_tablesource := _Key1);
 
-        --1.2 Lấy dữ liệu mã bộ setcode từ các itemserial tích chọn
-        /*quy ra bộ
-        dựa vào BuiltinOrder_Detail lấy thong tin setcode
-        Nhóm dữ liệu mã bộ setcode theo ItemId, bizdocid_do để quy ra dòng bộ có giá cao nhất xuất trả ncc
-        cập nhật liên kết parentid = id của Tmp_StatsDoc
-         */
+        --1.2 Lấy dữ liệu mã bộ setcode từ các itemserial tích chọn 
         DROP TABLE
         IF EXISTS Tmp_Inventory_setcode;
         CREATE TEMP TABLE Tmp_Inventory_setcode ON COMMIT DROP AS
@@ -111,33 +103,33 @@ LANGUAGE plpgsql AS $function$
         FROM Tmp_StatsDoc
         LIMIT 0;
 
-        _Key1 := 'EXISTS (SELECT 1 FROM Tmp_InventoryPart
-         WHERE Tmp_InventoryPart.parentid = sc.id AND Tmp_InventoryPart.statsdocid = sc.statsdocid)';
+        _Key1 := 'EXISTS (SELECT 1 FROM Tmp_InventoryPart WHERE Tmp_InventoryPart.parentid = sc.id AND Tmp_InventoryPart.statsdocid = sc.statsdocid)';
         CALL usp_sys_append(p_tablesource := 'b30statsdocinventory',p_tabledestination := 'Tmp_Inventory_setcode',p_where_tablesource := _Key1);
 
         DROP TABLE
         IF EXISTS Tmp_Inventory_setcode1;
         CREATE TEMP TABLE Tmp_Inventory_setcode1 ON COMMIT DROP AS
-        SELECT statsdocid
-               ,itemid
+        SELECT itemid
                ,max(builtinorder) AS builtinorder
                ,0 AS quantity9
                ,ConvertRate9
                ,currencycode
-               ,employeeid
-               ,bizdocid_po
+               ,max(bizdocid_po) AS bizdocid_po
                ,max(purchaseunitprice) AS purchaseunitprice
+               ,speakerbomtype
+               ,speakerbomcode
+               ,max(statsdocid) AS statsdocid
+               ,3 AS itemtype
         FROM Tmp_Inventory_setcode
-        GROUP BY statsdocid
-                 ,itemid
+        GROUP BY itemid
                  ,ConvertRate9
                  ,currencycode
-                 ,employeeid
-                 ,bizdocid_po;
+                 ,speakerbomtype
+                 ,speakerbomcode;
 
-        WITH cte AS (SELECT itemid,bizdocid_po,sum(quantity9) AS quantity9 FROM Tmp_InventoryPart GROUP BY itemid,bizdocid_po)
+        WITH cte AS (SELECT itemid,max(bizdocid_po) AS bizdocid_po,sum(quantity9) AS quantity9 FROM Tmp_InventoryPart GROUP BY itemid)
         UPDATE Tmp_Inventory_setcode1 t
-        SET quantity9 = c.quantity9 % 2
+        SET quantity9 = round(c.quantity9 /2,1)
         FROM cte c
         WHERE t.itemid = c.itemid AND t.bizdocid_po = c.bizdocid_po;
 
@@ -147,7 +139,8 @@ LANGUAGE plpgsql AS $function$
         CALL usp_sys_append(p_tablesource := 'Tmp_Inventory_setcode1',p_tabledestination := 'Tmp_StatsDoc',p_where_tablesource := _Key1);
 
         -- 4. Cập nhật thông tin Item, Customer , Employee
-        PERFORM dbo.ufn_update_catalog_info('Tmp_StatsDoc'::REGCLASS,'[{"source_table":"dbo.b20item","target_key":"itemid","source_key":"id","column_map":{"itemcode":"code","itemname":"name","itemtype":"itemtype","unit":"unit"}}
+        PERFORM dbo.ufn_update_catalog_info('Tmp_StatsDoc'::REGCLASS,'[
+         {"source_table":"dbo.b20item","target_key":"itemid","source_key":"id","column_map":{"itemcode":"code","itemname":"name","itemtype":"itemtype","unit":"unit"}}
         ,{"source_table":"dbo.b20customer","target_key":"customerid","source_key":"id","column_map":{"customercode":"code","customername":"name"}}
         ,{"source_table":"dbo.b20employee","target_key":"employeeid","source_key":"id","column_map":{"employeecode":"code","employeename":"name"}}        
         ]'::JSONB,p_PrintExec := 0::int2);
@@ -155,10 +148,11 @@ LANGUAGE plpgsql AS $function$
         UPDATE Tmp_InventoryPart part
         SET parentid = result.id
         FROM Tmp_StatsDoc result
-        WHERE result.ItemId = part.ItemId AND result.bizdocid_po = part.bizdocid_po AND result.ItemType = 3;
+        WHERE result.ItemId = part.ItemId  AND result.ItemType = 3;
 
         UPDATE Tmp_StatsDoc
-        SET statsdocid_sn = statsdocid, Quantity = Quantity9 * ConvertRate9;
+        SET statsdocid_sn = statsdocid
+            ,Quantity = Quantity9 * ConvertRate9;
         ALTER TABLE Tmp_StatsDoc DROP COLUMN statsdocid;
 
         -- Trả kết quả
@@ -172,19 +166,15 @@ LANGUAGE plpgsql AS $function$
 
         ALTER TABLE Tmp_InventoryPart DROP COLUMN statsdocid;
         ALTER TABLE Tmp_InventoryPart DROP COLUMN id;
+        ALTER TABLE Tmp_InventoryPart DROP COLUMN rowid_part;
 
         OPEN _ref2 FOR
         SELECT *
         FROM Tmp_InventoryPart;
         RETURN NEXT _ref2;
 
-        -- OPEN _ref3 FOR
-        -- SELECT *
-        -- FROM Tmp_Inventory_setcode1;
-        -- RETURN NEXT _ref3;
+ 
+
     END;
 $function$;
-
-SELECT *
-FROM dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(p_idlist := '{"Table":[{"Id":512,"itemid":361961,"StatsDocId":"A010000343SN","RowId":"A010000506SNp","itemserialno":"ABC006","Quantity_Remain":1.00},{"Id":509,"itemid":361961,"StatsDocId":"A010000343SN","RowId":"A010000503SNp","itemserialno":"ABC004","Quantity_Remain":1.00},{"Id":508,"itemid":361961,"StatsDocId":"A010000343SN","RowId":"A010000502SNp","itemserialno":"ABC002","Quantity_Remain":1.00}]}'
-     ,p_branchcode := 'A01');
+SELECT * FROM dbo.ufn_b30bizdocdetail_convertfrom_b30statsdocitem_sn(p_idlist:='{"Table":[{"Id":320,"itemid":361961,"StatsDocId":"A010000597SN","RowId":"A010002705SNp","itemserialno":"3012-W-T16-205C","Quantity_Remain":1.00},{"Id":322,"itemid":362001,"StatsDocId":"A010000601SN","RowId":"A010002828SNp","itemserialno":"2912-D-T1205-E06","Quantity_Remain":1.00}]}',p_branchcode:='A01');
